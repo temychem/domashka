@@ -8,31 +8,30 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Домашка за минуту">
 <meta property="og:description" content="Отмечаете, где ученик ошибся, и печатаете лист на эти ошибки. Ответы отдельно.">
-<meta property="og:image" content="https://temychem.github.io/domashka/og.png?v=3">
-<link rel="icon" href="icon.svg?v=3" type="image/svg+xml">
-<link rel="stylesheet" href="css/fonts.css?v=3">
-<link rel="stylesheet" href="css/style.css?v=3">
+<meta property="og:image" content="https://temychem.github.io/domashka/og.png?v=4">
+<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
-<header class="head"><div class="wrap"><div>
-  <h1>Домашка за минуту</h1>
-  <p>Математика 6, алгебра 7 и 8, геометрия 7</p>
-</div></div></header>
+<header class="cover"><div class="wrap">
+  <div class="label">
+    <h1>Домашка за минуту</h1>
+    <div class="line"><span>для работ по</span><div class="pick" id="subject" role="group" aria-label="Предмет"></div></div>
+    <div class="line"><span>за</span><div class="pick" id="grade" role="group" aria-label="Класс"></div></div>
+    <div class="line"><span id="h-st">ученик</span><div class="pick" id="students" role="group" aria-labelledby="h-st"></div>
+      <form id="add"><label class="vh" for="name">Имя ученика</label><input type="text" id="name" maxlength="40" placeholder="вписать имя" autocomplete="off"><button>Добавить</button></form></div>
+  </div>
+  <p>Отмечаете, где ученик ошибся, и печатаете лист на эти ошибки. Потом обводите неверные номера, и собирается следующий.</p>
+</div></header>
 <main class="wrap">
   <div class="panel">
-    <section aria-labelledby="h-st">
-      <h2 id="h-st">Ученик</h2>
-      <div class="tabs chips" id="students"></div>
-      <div class="row"><form id="add"><label class="vh" for="name">Имя ученика</label><input type="text" id="name" maxlength="40" placeholder="Имя ученика" autocomplete="off"><button>Добавить</button></form></div>
-    </section>
     <section aria-labelledby="h-er">
-      <h2 id="h-er">Что задать</h2>
+      <h2 id="h-er">Где ошибается</h2>
       <label class="vh" for="find">Найти задание</label>
       <input type="search" id="find" placeholder="Найти: дроби, скобки" autocomplete="off">
       <div class="errs" id="found" role="group" aria-label="Найденные задания" hidden></div>
       <div id="browse">
-        <div class="tabs" id="subject" role="group" aria-label="Предмет"></div>
-        <div class="tabs" id="grade" role="group" aria-label="Класс"></div>
         <div id="topics"></div>
       </div>
     </section>
@@ -60,8 +59,8 @@
 </main>
 <div id="print"></div>
 
-<script src="js/engine.js?v=3"></script>
+<script src="js/engine.js?v=4"></script>
 
-<script src="js/app.js?v=3"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

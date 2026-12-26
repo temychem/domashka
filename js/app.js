@@ -15,7 +15,7 @@
     "$x^2 = 5x$ → $x = 5$", "$x^2 - 3x - 4 = 0$ → $D = 9 - 16$", "$x^2 - 5x + 6 = 0$ → $-2$ и $-3$", "$x^2 + 2x + 5 = 0$ → два корня",
     "угол 40° → смежный тоже 40°", "угол 40° → вертикальный 140°", "односторонние углы 70° и 70°",
     "углы 50° и 60° → третий 250°", "при вершине 40° → при основании 40°", "углы 50° и 60° → внешний 70°", "гипотенуза 10 см → катет против 30° 20 см"];
-  const SUBJECTS = ["Математика", "Алгебра", "Геометрия"], label = c => `${COURSES[c].subject}, ${COURSES[c].grade} класс`;
+  const SUBJECTS = ["Математика", "Алгебра", "Геометрия"], ON_COVER = ["математике", "алгебре", "геометрии"], label = c => `${COURSES[c].subject}, ${COURSES[c].grade} класс`;
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const plural = (n, a, b, c) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c}`;
   const day = t => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
@@ -95,11 +95,11 @@
   }
 
   /* Панель выбора */
-  $("topics").innerHTML = TOPICS.map(({ name }, ti) => `<button type="button" id="t${ti}" data-topic="${ti}">${name}<b hidden></b></button><div class="errs" id="e${ti}" role="group" aria-label="${name}">${SKILLS.map((s, i) => s.ti === ti ? `<label class="err"><input type="checkbox" id="s${i}" data-skill="${i}"><span>${s.name}<em>${s.err}</em></span><small>${html(WRONG[i])}</small></label>` : "").join("")}<div><button type="button" class="link" data-all="${ti}"></button></div></div>`).join("");
+  $("topics").innerHTML = TOPICS.map(({ name }, ti) => `<button type="button" id="t${ti}" data-topic="${ti}">${name}<b hidden></b></button><div class="errs" id="e${ti}" role="group" aria-label="${name}">${SKILLS.map((s, i) => s.ti === ti ? `<label class="err"><input type="checkbox" id="s${i}" data-skill="${i}"><span><mark>${s.name}</mark><em>${s.err}</em></span><small>${html(WRONG[i])}</small></label>` : "").join("")}<div><button type="button" class="link" data-all="${ti}"></button></div></div>`).join("");
   function drawPicked(expand) {
     if (expand && db.picked.length && !db.picked.some(i => SKILLS[i].ti === db.topic)) db.topic = SKILLS[db.picked[0]].ti;
     const now = COURSES[db.course];
-    $("subject").innerHTML = SUBJECTS.map((n, i) => `<button type="button" id="sb${i}" data-subject="${i}" aria-pressed="${n === now.subject}">${n}</button>`).join("");
+    $("subject").innerHTML = SUBJECTS.map((n, i) => `<button type="button" id="sb${i}" data-subject="${i}" aria-pressed="${n === now.subject}">${ON_COVER[i]}</button>`).join("");
     $("grade").innerHTML = COURSES.map((c, i) => ({ ...c, i })).filter(c => c.subject === now.subject).sort((a, b) => a.grade - b.grade).map(c => `<button type="button" id="gr${c.i}" data-course="${c.i}" aria-pressed="${c.i === db.course}">${c.grade} класс</button>`).join("");
     SKILLS.forEach((_, i) => $("s" + i).checked = db.picked.includes(i));
     TOPICS.forEach((_, ti) => { const n = db.picked.filter(i => SKILLS[i].ti === ti).length, badge = $("t" + ti).querySelector("b");

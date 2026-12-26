@@ -1,6 +1,9 @@
 *
 !index.html
 !css
+!fonts
+!icon.svg
+!og.png
 !js
 !nginx.conf
 **/.DS_Store

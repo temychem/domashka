@@ -1,8 +1,7 @@
 "use strict";
 /* Движок: каталог ошибок, генераторы заданий, номер варианта. Формулы пишутся внутри $...$:
-   x^2 степень, {a|b} дробь, * умножение, : деление. Тесты читают те же строки и решают их заново. */
+   x^2 степень, {a|b} дробь, 2&{1|3} смешанное число, √5 и √(9 + 16) корень, * умножение, : деление. Тесты читают те же строки и решают их заново. */
 const Engine = (() => {
-  const VERSION = 1; // Менять, если правка генераторов меняет задания в уже выданных номерах.
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const mix = (...xs) => xs.reduce((h, x) => { h = Math.imul(h ^ x, 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); return h ^ h >>> 16; }, 0x9E3779B9);
   const int = (r, a, b) => a + Math.floor(r() * (b - a + 1));
@@ -220,8 +219,166 @@ const Engine = (() => {
       const x = nz(r, 8), x2 = nz(r, 8), y = k * x + b, y2 = k * x2 + b; if (!whole(y) || !whole(y2)) return;
       if (L === 2) { const c = nz(r, 12); return c === b ? null : T(`Прямая параллельна графику функции $y = ${poly([k, "x"], [c, ""])}$ и проходит через точку $A(${x}; ${y})$. Запишите её формулу.`, f); }
       return x >= x2 ? null : T(`Прямая проходит через точки $A(${x}; ${y})$ и $B(${x2}; ${y2})$. Запишите её формулу.`, f);
+    }); },
+
+    /* Математика, 6 класс */
+    fracAdd(r, L) { return until(() => {
+      const f = () => { const d = int(r, 2, 12), n = int(r, 1, d - 1); return gcd(n, d) > 1 ? f() : [n, d]; }, [a, b] = f(), [c, d] = f(), [e, g] = f(), s = r() < .5 ? 1 : -1, t = r() < .5 ? 1 : -1;
+      if (b === d || (L === 1) !== (b % d === 0 || d % b === 0)) return;
+      const D = b * d * (L === 3 ? g : 1), n = (a * d + s * c * b) * (L === 3 ? g : 1) + (L === 3 ? t * e * b * d : 0); if (n <= 0 || (L === 3 && (g === b || g === d || D / gcd(b * d, g) / gcd(b, d) > 120))) return;
+      return T(`$${fr(a, b)} ${s > 0 ? "+" : "-"} ${fr(c, d)}${L === 3 ? ` ${t > 0 ? "+" : "-"} ${fr(e, g)}` : ""}$`, `$${mixed(n, D)}$`);
+    }); },
+    fracMul(r, L) { return until(() => mulDiv(r, L, false)); },
+    fracDiv(r, L) { return until(() => mulDiv(r, L, true)); },
+    fracMixed(r, L) { return until(() => {
+      const b = int(r, 3, 12), d = L === 1 ? b : int(r, 2, 12), a = int(r, 1, b - 1), c = int(r, 1, d - 1), w = int(r, 3, 12), v = int(r, 1, w - 2), u = int(r, 1, 5), g = int(r, 2, 6), e = int(r, 1, g - 1);
+      if (gcd(a, b) > 1 || gcd(c, d) > 1 || gcd(e, g) > 1 || a * d >= c * b || (L > 1 && b === d) || b * d / gcd(b, d) > 60) return;
+      let n = (w * b + a) * d - (v * d + c) * b, D = b * d; if (L === 3) { n = n * g + (u * g + e) * D; D *= g; if (D / gcd(b * d, g) / gcd(b, d) > 120) return; }
+      return T(`$${w}&${fr(a, b)} - ${v}&${fr(c, d)}${L === 3 ? ` + ${u}&${fr(e, g)}` : ""}$`, `$${mixed(n, D)}$`);
+    }); },
+    negAdd(r, L) { return until(() => {
+      const k = L === 2 ? 10 : 1, m = L === 2 ? 99 : 30, a = nz(r, m, 2), b = nz(r, m, 2), c = nz(r, 30, 2), d = nz(r, 30, 2); if (a * b > 0 || (k > 1 && (a % 10 === 0 || b % 10 === 0)) || a + b === 0) return;
+      if (L === 3) return a > 0 || a + b + c + d === 0 ? null : T(`$${a} + ${par(b)} + ${par(c)} + ${par(d)}$`, `$${a + b + c + d}$`);
+      return T(`$${num(a / k)} + ${par(b / k)}$`, `$${num((a + b) / k)}$`);
+    }); },
+    negSub(r, L) { return until(() => {
+      const k = L === 2 ? 10 : 1, m = L === 2 ? 99 : 30, a = nz(r, m, 2), b = int(r, 2, m), c = int(r, 2, 30), d = int(r, 2, 30); if (k > 1 && (a % 10 === 0 || b % 10 === 0)) return;
+      return L === 3 ? T(`$${a} - (-${b}) + (-${c}) - ${d}$`, `$${a + b - c - d}$`) : T(`$${num(a / k)} - (-${num(b / k)})$`, `$${num((a + b) / k)}$`);
+    }); },
+    negMul(r, L) { return until(() => {
+      const a = nz(r, 12, 2), b = nz(r, 12, 2), c = nz(r, 9, 2); if (a > 0 && b > 0) return;
+      if (L === 1) return r() < .5 ? T(`$${a} * ${par(b)}$`, `$${a * b}$`) : T(`$${a * b} : ${par(b)}$`, `$${a}$`);
+      if (L === 2) return r() < .5 ? T(`$${a} * ${par(b)} * ${par(c)}$`, `$${a * b * c}$`) : a % 10 === 0 ? null : T(`$${num(a / 10)} * ${par(b)}$`, `$${num(a * b / 10)}$`);
+      return Math.abs(a * b) > 100 ? null : T(`$${a * b} : ${par(b)} * ${par(c)}$`, `$${a * c}$`);
+    }); },
+    negOrder(r, L) { return until(() => {
+      const a = nz(r, 20, 2), b = int(r, 2, 9), c = int(r, 2, 9), d = nz(r, 9, 2), e = nz(r, 9, 2);
+      if (L === 1) return T(`$${a} + ${b} * (-${c})$`, `$${a - b * c}$`);
+      if (L === 2) return b === c ? null : T(`$(${b} - ${b + c}) * ${par(d)} - ${par(e)}$`, `$${-c * d - e}$`);
+      return a > 0 && d > 0 ? null : T(`$${a} * ${par(d)} - ${b} * (${e} - ${c})$`, `$${a * d - b * (e - c)}$`);
+    }); },
+    propEq(r, L) { return until(() => {
+      const a = int(r, 2, 15), b = int(r, 2, 15), c = int(r, 2, 15), v = a * b / c; if (gcd(b, c) > 1 || a === c || (L === 1 ? !whole(v) : whole(v) || !whole(v * 10)) && L < 3) return;
+      if (L === 3) { const p = nz(r, 9); return !whole(v) || v === p ? null : T(`$${fr(poly([1, "x"], [p, ""]), a)} = ${fr(b, c)}$`, `$x = ${num(v - p)}$`); }
+      return r() < .5 ? T(`$${fr("x", a)} = ${fr(b, c)}$`, `$x = ${num(v)}$`) : T(`$${fr(a, "x")} = ${fr(c, b)}$`, `$x = ${num(v)}$`);
+    }); },
+    propDirect(r, L) { return until(() => {
+      if (L === 1) { const w = pick(r, ["яблок", "груш", "винограда", "печенья"]), k = step(r, 60, 250, 10), a = int(r, 2, 5), b = int(r, 2, 9); return a === b ? null : T(`За ${a} кг ${w} заплатили ${rub(a * k)} Сколько рублей стоят ${b} кг ${w} по той же цене?`, rub(b * k)); }
+      if (L === 2) { const k = int(r, 5, 10), a = step(r, 100, 400, 50), b = step(r, 100, 600, 10), u = a * k / 100, v = b * k / 100; return a === b || !whole(u) || !whole(v * 10) ? null : T(`На ${a} км пути автомобиль тратит ${u} л бензина. Сколько литров ему нужно на ${b} км?`, `${txt(v)} л`); }
+      const k = pick(r, [2, 2.5, 4, 5, 7.5, 10]), a = int(r, 2, 9), b = int(r, 5, 60), v = b / k; return !whole(a * k) || !whole(v * 10) || v < 1 || v === a ? null : T(`Отрезок ${a} см на карте соответствует ${a * k} км на местности. Сколько сантиметров на карте между городами, если между ними ${b} км?`, `${txt(v)} см`);
+    }); },
+    propInverse(r, L) { return until(() => {
+      const n = int(r, 2, 15), m = int(r, 2, 18), d = int(r, 3, 24), v = n * d / m, days = x => pl(x, "день", "дня", "дней"); 
+      if (L === 2) { const s = step(r, 40, 90, 5), z = step(r, 40, 120, 5), t = int(r, 2, 9), q = s * t / z; return s === z || !whole(q * 10) || q < 1 ? null : T(`Поезд прошёл путь за ${t} ч со скоростью ${s} км/ч. За сколько часов он пройдёт этот путь со скоростью ${z} км/ч?`, `${txt(q)} ч`); }
+      if (n === m || !whole(v) || v < 2) return;
+      if (L === 1) return T(`${n} рабочих выполняют заказ за ${days(d)}. За сколько дней этот заказ выполнят ${m} рабочих?`, days(v));
+      return m < n + 2 ? null : T(`${n} рабочих выполняют заказ за ${days(d)}. На сколько дней быстрее они справятся, если к ним присоединятся ещё ${m - n} рабочих?`, "на " + days(d - v));
+    }); },
+
+    /* Алгебра, 8 класс */
+    rootCalc(r, L) { return until(() => {
+      const [p, q, h] = pick(r, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]]), k = int(r, 1, 6), [a, b, c] = r() < .5 ? [p * k, q * k, h * k] : [q * k, p * k, h * k]; if (c > 30) return;
+      const plus = r() < .5, root = plus ? `√(${a * a} + ${b * b})` : `√(${c * c} - ${a * a})`, v = plus ? c : b, m = int(r, 2, 12), g = int(r, 2, 5), t = int(r, 2, 9);
+      if (L === 1) return T(`$${root}$`, `$${v}$`);
+      if (L === 2) return T(`$${root} - ${g}√${m * m}$`, `$${v - g * m}$`);
+      return T(`$√${num(t * t / 100)} * ${root} - √${m * m}$`, `$${num(t * v / 10 - m)}$`);
+    }); },
+    rootProd(r, L) { return until(() => {
+      const m = pick(r, [2, 3, 5, 6, 7, 10]), p = int(r, 1, 9), q = int(r, 1, 6), a = m * p * p, b = m * q * q; if (p === q || a > 300) return;
+      if (L === 1) return T(`$√${a} * √${b}$`, `$${m * p * q}$`);
+      if (L === 2) return p % q ? null : q === 1 && p === 2 ? null : T(`$√${a} : √${b}$`, `$${p / q}$`);
+      const l = [2, 3, 5, 6, 7, 10, 11], x = pick(r, l), y = pick(r, l), z = pick(r, l); return new Set([x, y, z]).size < 3 || x * y * z > 400 ? null : T(`$√${x * y} * √${y * z} * √${x * z}$`, `$${x * y * z}$`);
+    }); },
+    rootOut(r, L) { return until(() => {
+      const m = pick(r, [2, 3, 5, 6, 7]), k = int(r, 2, 10), c = int(r, 2, 6), p = int(r, 2, 7), q = int(r, 2, 7), s = r() < .5 ? 1 : -1;
+      if (L === 1) return T(`$√${k * k * m}$`, `$${k}√${m}$`);
+      if (L === 2) return T(`$${c}√${k * k * m}$`, `$${c * k}√${m}$`);
+      const v = k + s * p - q; return v < 1 || p === q || k === q || k === p ? null : T(`$√${k * k * m} ${s > 0 ? "+" : "-"} √${p * p * m} - √${q * q * m}$`, `$${poly([v, "√" + m])}$`);
+    }); },
+    rootSq(r, L) { return until(() => {
+      const N = [2, 3, 5, 6, 7, 10, 11, 13], a = int(r, 2, 9), b = pick(r, N), c = int(r, 2, 5), d = pick(r, N), s = r() < .5 ? 1 : -1;
+      if (L === 1) return T(`$(${s < 0 ? "-" : ""}${a}√${b})^2$`, `$${a * a * b}$`);
+      if (L === 2) return b === d || a * a * b === c * c * d ? null : T(`$(${a}√${b})^2 ${s > 0 ? "+" : "-"} (${c}√${d})^2$`, `$${a * a * b + s * c * c * d}$`);
+      if (r() < .5) return b === d ? null : T(`$(√${b} - √${d})(√${b} + √${d})$`, `$${b - d}$`);
+      return T(`$(√${b} ${s > 0 ? "+" : "-"} ${a})^2$`, `$${poly([b + a * a, ""], [2 * s * a, "√" + b])}$`);
+    }); },
+    quadInc(r, L) { return until(() => {
+      const a = L === 1 ? 1 : int(r, 2, 9), b = nz(r, L === 1 ? 15 : 12), c = int(r, 2, 12); if (L > 1 && gcd(a, c) > 1) return;
+      if (L < 3) return r() < .5 ? T(`$${poly([a, "x^2"], [b, "x"])} = 0$`, roots([0, 1], [-b, a])) : T(`$${poly([a * a, "x^2"], [-c * c, ""])} = 0$`, roots([-c, a], [c, a]));
+      const t = int(r, 0, 2); return t === 0 ? T(`$${a}x^2 = ${poly([b, "x"])}$`, roots([0, 1], [b, a])) : t === 1 ? T(`$${a * a}x^2 = ${c * c}$`, roots([-c, a], [c, a])) : T(`$${a}x^2 + ${c * a} = 0$`, roots());
+    }); },
+    quadDisc(r, L) { return until(() => {
+      const a = L === 1 ? 1 : int(r, 2, 5), p = nz(r, 9), q = nz(r, L === 1 ? 9 : 5), b = -(a * q + p), c = p * q, U = [a, "x^2"], V = [b, "x"], W = [c, ""]; // (ax - p)(x - q)
+      if (gcd(a, p) > 1 || p === a * q || !b || Math.abs(c) > 60) return;
+      if (L < 3) return T(`$${poly(U, V, W)} = 0$`, roots([p, a], [q, 1]));
+      if (r() < .25) { const m = nz(r, 9), n = int(r, 1, 30); return m * m - 4 * a * n >= 0 ? null : T(`$${poly(U, [m, "x"], [n, ""])} = 0$`, roots()); }
+      return r() < .5 ? T(`$${poly(U, W)} = ${poly([-b, "x"])}$`, roots([p, a], [q, 1])) : T(`$${poly(U)} = ${poly([-b, "x"], [-c, ""])}$`, roots([p, a], [q, 1]));
+    }); },
+    quadVieta(r, L) { return until(() => {
+      const p = nz(r, 9), q = nz(r, 9), e = `$${poly([1, "x^2"], [-p - q, "x"], [p * q, ""])} = 0$`; if (Math.abs(p) === Math.abs(q)) return;
+      if (L === 1) return T(`Не решая уравнение ${e}, найдите сумму и произведение его корней.`, `сумма $${p + q}$, произведение $${p * q}$`);
+      if (L === 2) return T(`Один из корней уравнения $x^2 + px ${p * q < 0 ? "-" : "+"} ${Math.abs(p * q)} = 0$ равен $${p}$. Найдите второй корень и число $p$.`, `второй корень $${q}$, $p = ${-p - q}$`);
+      return T(`Составьте приведённое квадратное уравнение с корнями $${p}$ и $${q}$.`, e);
+    }); },
+    quadCount(r, L) { return until(() => {
+      const a = L === 1 ? 1 : int(r, 2, 9), b = nz(r, 12), c = int(r, 1, 30), D = b * b - 4 * a * c;
+      if (L === 3) { const k = Math.sqrt(4 * a * c); return !whole(k) ? null : T(`При каких $k$ уравнение $${a}x^2 + kx + ${c} = 0$ имеет ровно один корень?`, `$k = -${k}$; $k = ${k}$`); }
+      const kind = int(r, 0, 2), ask = (...t) => T(`Сколько корней имеет уравнение $${poly(...t)} = 0$?`, ["ни одного", "один", "два"][kind]);
+      if (kind === 1) { const k = L === 1 ? 1 : int(r, 2, 4), m = nz(r, 11); return gcd(k, m) > 1 ? null : ask([k * k, "x^2"], [2 * k * m, "x"], [m * m, ""]); }
+      return kind === 0 ? D < 0 ? ask([a, "x^2"], [b, "x"], [c, ""]) : null : D > 0 ? ask([a, "x^2"], [b, "x"], [c, ""]) : null;
+    }); },
+
+    /* Геометрия, 7 класс */
+    angAdj(r, L) { return until(() => {
+      const a = int(r, 15, 165), d = 2 * int(r, 5, 70), k = pick(r, [2, 3, 4, 5, 8, 9]), [m, n] = pick(r, [[1, 2], [2, 3], [4, 5], [1, 5], [5, 7], [7, 8], [1, 8], [3, 7], [7, 11], [2, 7]]); if (a === 90) return;
+      if (L === 1) return T(`Один из смежных углов равен ${a}°. Найдите другой угол.`, `${180 - a}°`);
+      if (L === 2) return r() < .75 ? T(`Один из смежных углов на ${d}° больше другого. Найдите эти углы.`, `${90 - d / 2}° и ${90 + d / 2}°`) : T(`Один из смежных углов в ${pl(k, "раз", "раза", "раз")} больше другого. Найдите эти углы.`, `${180 / (k + 1)}° и ${180 * k / (k + 1)}°`);
+      const x = 180 / (m + n); if (!whole(x)) return; return r() < .4 ? T(`Смежные углы относятся как ${m} : ${n}. Найдите эти углы.`, `${m * x}° и ${n * x}°`) : T(`Один из смежных углов равен ${a}°. Найдите угол между биссектрисой другого угла и их общей стороной.`, `${txt((180 - a) / 2)}°`);
+    }); },
+    angVert(r, L) { return until(() => {
+      const a = int(r, 15, 165), b = 180 - a; if (a === 90) return; const all = `${a}°, ${b}°, ${a}°, ${b}°`;
+      return L === 1 ? T(`Две прямые пересекаются, один из углов равен ${a}°. Найдите остальные три угла.`, `${b}°, ${a}°, ${b}°`)
+        : L === 2 ? T(`Сумма двух вертикальных углов равна ${2 * a}°. Найдите все четыре угла, образованные этими прямыми.`, all) : T(`Две прямые пересекаются. Сумма трёх из четырёх углов равна ${360 - a}°. Найдите все четыре угла.`, all);
+    }); },
+    angPar(r, L) { return until(() => {
+      const a = int(r, 20, 160), d = 2 * int(r, 5, 65), t = int(r, 0, 2); if (a === 90) return; const lead = "Две параллельные прямые пересечены секущей. ";
+      if (L === 1) return T(`${lead}Один из ${["односторонних", "накрест лежащих", "соответственных"][t]} углов равен ${a}°. Найдите другой.`, `${t ? a : 180 - a}°`);
+      if (L === 2) return T(`${lead}Сумма двух ${t ? "накрест лежащих" : "соответственных"} углов равна ${2 * a}°. Найдите угол, смежный с одним из них.`, `${180 - a}°`);
+      const k = pick(r, [2, 3, 4, 5, 8]); return r() < .8 ? T(`${lead}Один из односторонних углов на ${d}° больше другого. Найдите эти углы.`, `${90 - d / 2}° и ${90 + d / 2}°`) : T(`${lead}Один из односторонних углов в ${pl(k, "раз", "раза", "раз")} больше другого. Найдите эти углы.`, `${180 / (k + 1)}° и ${180 * k / (k + 1)}°`);
+    }); },
+    triSum(r, L) { return until(() => {
+      const a = int(r, 20, 110), b = int(r, 20, 110), c = 180 - a - b; if (c < 15) return;
+      if (L === 1) return T(`Два угла треугольника равны ${a}° и ${b}°. Найдите третий угол.`, `${c}°`);
+      if (L === 2) { const d = 2 * int(r, 3, 30), x = (180 - a - d) / 2; return !whole(x) || x < 15 ? null : T(`Один угол треугольника равен ${a}°, а из двух других один на ${d}° больше другого. Найдите эти два угла.`, `${x}° и ${x + d}°`); }
+      const k = int(r, 1, 9), m = int(r, k, 9), n = int(r, m, 12), x = 180 / (k + m + n); return !whole(x) || k === n || gcd(gcd(k, m), n) > 1 || k * x < 10 ? null : T(`Углы треугольника относятся как ${k} : ${m} : ${n}. Найдите эти углы.`, `${k * x}°, ${m * x}° и ${n * x}°`);
+    }); },
+    triIso(r, L) { return until(() => {
+      const b = int(r, 20, 80), v = 180 - 2 * b, s = int(r, 5, 25), o = int(r, 4, 30); if (b === 60) return;
+      if (L === 1) return r() < .5 ? T(`В равнобедренном треугольнике угол при основании равен ${b}°. Найдите угол при вершине.`, `${v}°`) : T(`В равнобедренном треугольнике угол при вершине равен ${v}°. Найдите угол при основании.`, `${b}°`);
+      if (L === 2) return o >= 2 * s || o === s ? null : r() < .5 ? T(`Периметр равнобедренного треугольника равен ${2 * s + o} см, основание равно ${o} см. Найдите боковую сторону.`, `${s} см`) : T(`Периметр равнобедренного треугольника равен ${2 * s + o} см, боковая сторона равна ${s} см. Найдите основание.`, `${o} см`);
+      return r() < .5 ? T(`Внешний угол при основании равнобедренного треугольника равен ${180 - b}°. Найдите все углы треугольника.`, `${b}°, ${b}° и ${v}°`) : T(`Внешний угол при вершине равнобедренного треугольника, противолежащей основанию, равен ${180 - v}°. Найдите все углы треугольника.`, `${b}°, ${b}° и ${v}°`);
+    }); },
+    triExt(r, L) { return until(() => {
+      const a = int(r, 20, 100), b = int(r, 20, 100), e = a + b; if (e > 165 || a === b) return;
+      if (L === 1) return T(`Два угла треугольника равны ${a}° и ${b}°. Найдите внешний угол при третьей вершине.`, `${e}°`);
+      if (L === 2) return T(`Внешний угол треугольника равен ${e}°, один из не смежных с ним углов равен ${a}°. Найдите второй не смежный с ним угол.`, `${b}°`);
+      return a > b ? null : T(`Внешний угол треугольника равен ${e}°. Из двух не смежных с ним углов один на ${b - a}° больше другого. Найдите эти два угла.`, `${a}° и ${b}°`);
+    }); },
+    triRight(r, L) { return until(() => {
+      const a = int(r, 10, 80), h = int(r, 3, 40), d = 2 * int(r, 3, 35); if (a === 45) return;
+      if (L === 1) return T(`Один из острых углов прямоугольного треугольника равен ${a}°. Найдите другой острый угол.`, `${90 - a}°`);
+      if (L === 2) return r() < .5 ? T(`В прямоугольном треугольнике один из углов равен 30°, гипотенуза равна ${2 * h} см. Найдите катет, лежащий против этого угла.`, `${h} см`) : T(`В прямоугольном треугольнике катет, лежащий против угла 30°, равен ${h} см. Найдите гипотенузу.`, `${2 * h} см`);
+      return T(`Один из острых углов прямоугольного треугольника на ${d}° больше другого. Найдите эти углы.`, `${45 - d / 2}° и ${45 + d / 2}°`);
     }); }
   };
+  const fr = (a, b) => `{${a}|${b}}`;
+  const mixed = (n, d) => { const g = gcd(n, d); n /= g; d /= g; const w = Math.floor(n / d), k = n % d; return !k ? num(w) : w ? `${w}&${fr(k, d)}` : fr(k, d); };
+  const roots = (...l) => !l.length ? "нет корней" : l.sort((a, b) => a[0] / a[1] - b[0] / b[1]).map(([n, d]) => `$x = ${frac(n, d)}$`).join("; ");
+  function mulDiv(r, L, div) {
+    const M = [9, 25, 12][L - 1], b = int(r, 2, M), a = int(r, 1, L === 3 ? b * 3 : b - 1), d = int(r, 2, M), c = int(r, 1, L === 3 ? d * 3 : d - 1), [n, m] = div ? [a * d, b * c] : [a * c, b * d];
+    if (gcd(a, b) > 1 || gcd(c, d) > 1 || (L > 1 && (div ? gcd(a, c) === 1 || gcd(b, d) === 1 : gcd(a, d) === 1 || gcd(b, c) === 1)) || (L === 3 && (a < b || c < d || b > 12 || d > 12)) || m / gcd(n, m) > 100 || (div && a === c && b === d)) return;
+    return T(`$${mixed(a, b)} ${div ? ":" : "*"} ${mixed(c, d)}$`, `$${mixed(n, m)}$`);
+  }
   function square(r, L, minus) { return until(() => {
     const [u, v] = pick(r, ["xy", "ab", "mn"]).split(""), a = L === 1 ? 1 : int(r, 2, 9), b = int(r, 2, L === 1 ? 15 : 9), s = minus ? -1 : 1; if (gcd(a, b) > 1) return;
     const E = (q, ...t) => T(`$(${q})^2$`, `$${poly(...t)}$`);
@@ -231,9 +388,9 @@ const Engine = (() => {
   }); }
 
   /* [генератор, ошибка словами репетитора, что тренируем, заголовок для ученика, задания во всю ширину].
-     Порядок зашит в номера вариантов: новые ошибки добавлять только в новой версии. */
+     Порядок зашит в номера вариантов: новые ошибки дописывать только в конец последней темы курса, не больше 25 на курс. */
   const EQ = "Решите уравнения.", TASK = "Решите задачи.", SIM = "Упростите выражения.", CALC = "Вычислите.", OPEN = "Раскройте скобки.", FN = "Линейная функция.";
-  const TOPICS = [
+  const ALGEBRA7 = [
     ["Линейные уравнения", [
       ["move", "Не меняет знак при переносе", "Перенос слагаемых", EQ],
       ["brackets", "Теряет минус перед скобкой", "Уравнения со скобками", EQ],
@@ -265,13 +422,54 @@ const Engine = (() => {
       ["fnCross", "Не находит общую точку прямых", "Пересечение графиков", FN, 1],
       ["fnFormula", "Не может составить формулу", "Формула по графику и точкам", FN, 1]]]
   ];
-  const SKILLS = TOPICS.flatMap(([topic, list], ti) => list.map(([gen, err, name, cmd, wide]) => ({ gen, err, name, cmd, wide: !!wide, topic, ti })));
+  const GEO = "Решите задачи.";
+  const MATH6 = [
+    ["Обыкновенные дроби", [
+      ["fracAdd", "Складывает знаменатели", "Сложение и вычитание дробей", CALC],
+      ["fracMul", "Умножает крест-накрест", "Умножение дробей", CALC],
+      ["fracDiv", "Не переворачивает вторую дробь", "Деление дробей", CALC],
+      ["fracMixed", "Не занимает единицу при вычитании", "Смешанные числа", CALC]]],
+    ["Отрицательные числа", [
+      ["negAdd", "Складывает числа, не глядя на знаки", "Сложение чисел с разными знаками", CALC],
+      ["negSub", "Теряет два минуса подряд", "Вычитание отрицательных чисел", CALC],
+      ["negMul", "Ошибается в знаке произведения", "Умножение и деление", CALC],
+      ["negOrder", "Считает слева направо", "Порядок действий", CALC]]],
+    ["Пропорции", [
+      ["propEq", "Умножает не те члены пропорции", "Уравнение-пропорция", EQ],
+      ["propDirect", "Путает, что на что делить", "Прямая пропорциональность", TASK, 1],
+      ["propInverse", "Принимает обратную за прямую", "Обратная пропорциональность", TASK, 1]]]];
+  const ALGEBRA8 = [
+    ["Квадратные корни", [
+      ["rootCalc", "Извлекает корень из каждого слагаемого", "Вычисление корней", CALC],
+      ["rootProd", "Складывает числа под корнями", "Произведение и частное корней", CALC],
+      ["rootOut", "Выносит множитель, не извлекая корень", "Вынесение множителя из-под корня", SIM],
+      ["rootSq", "Не возводит в квадрат множитель", "Квадрат выражения с корнем", SIM]]],
+    ["Квадратные уравнения", [
+      ["quadInc", "Теряет второй корень", "Неполные уравнения", EQ],
+      ["quadDisc", "Путает знак в дискриминанте", "Формула корней", EQ],
+      ["quadVieta", "Путает знак суммы корней", "Теорема Виета", TASK, 1],
+      ["quadCount", "Не смотрит на знак дискриминанта", "Число корней", TASK, 1]]]];
+  const GEOMETRY7 = [
+    ["Углы", [
+      ["angAdj", "Считает смежные углы равными", "Смежные углы", GEO, 1],
+      ["angVert", "Дополняет вертикальные углы до 180°", "Вертикальные углы", GEO, 1],
+      ["angPar", "Путает накрест лежащие и односторонние", "Параллельные прямые и секущая", GEO, 1]]],
+    ["Треугольники", [
+      ["triSum", "Берёт сумму углов за 360°", "Сумма углов треугольника", GEO, 1],
+      ["triIso", "Путает углы при основании и вершине", "Равнобедренный треугольник", GEO, 1],
+      ["triExt", "Путает внешний угол с внутренним", "Внешний угол", GEO, 1],
+      ["triRight", "Путает катет против 30° и гипотенузу", "Прямоугольный треугольник", GEO, 1]]]];
+  /* Номер курса стоит в начале номера варианта, поэтому порядок курсов не менять. Всего их может быть 15. */
+  const COURSES = [["Алгебра", 7, ALGEBRA7], ["Математика", 6, MATH6], ["Алгебра", 8, ALGEBRA8], ["Геометрия", 7, GEOMETRY7]].map(([subject, grade, topics]) => ({ subject, grade, topics }));
+  const TOPICS = COURSES.flatMap((c, course) => c.topics.map(([name, list]) => ({ name, list, course })));
+  const SKILLS = TOPICS.flatMap(({ name, list, course }, ti) => list.map(([gen, err, title, cmd, wide]) => ({ gen, err, name: title, cmd, wide: !!wide, topic: name, ti, course })));
+  const first = COURSES.map((_, c) => SKILLS.findIndex(s => s.course === c));
 
   const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ", MAXSEED = 2 ** 19;
   const sum = ds => ds.reduce((s, d, i) => s + d * (i + 1), 0) % 31;
   function encode({ skills, level, count, seed }) {
-    let n = BigInt(VERSION); const push = (v, bits) => { n = n << BigInt(bits) | BigInt(v); };
-    push(skills.reduce((m, i) => m + 2 ** i, 0), 25); push(level, 2); push(count, 5); push(seed, 19);
+    const course = SKILLS[skills[0]].course; let n = BigInt(course + 1); const push = (v, bits) => { n = n << BigInt(bits) | BigInt(v); };
+    push(skills.reduce((m, i) => m + 2 ** (i - first[course]), 0), 25); push(level, 2); push(count, 5); push(seed, 19);
     const ds = []; for (let i = 0; i < 11; i++) { ds.unshift(Number(n & 31n)); n >>= 5n; }
     ds.push(sum(ds)); return ds.map(d => ABC[d]).join("").replace(/(.{4})(?=.)/g, "$1-");
   }
@@ -280,8 +478,8 @@ const Engine = (() => {
     const s = [...String(text).toUpperCase()].map(c => LOOK[c] || c).join("").replace(/[^0-9A-Z]/g, ""), ds = [...s].map(c => ABC.indexOf(c));
     if (ds.length !== 12 || ds.includes(-1) || sum(ds.slice(0, 11)) !== ds[11]) return null;
     let n = ds.slice(0, 11).reduce((a, d) => a << 5n | BigInt(d), 0n); const pop = bits => { const v = Number(n & (1n << BigInt(bits)) - 1n); n >>= BigInt(bits); return v; };
-    const seed = pop(19), count = pop(5), level = pop(2), mask = pop(25), ver = Number(n), skills = SKILLS.map((_, i) => i).filter(i => mask >> i & 1);
-    return ver !== VERSION || !level || !skills.length || count < skills.length ? null : { skills, level, count, seed };
+    const seed = pop(19), count = pop(5), level = pop(2), mask = pop(25), course = Number(n) - 1, skills = SKILLS.map((_, i) => i).filter(i => SKILLS[i].course === course && mask >> i - first[course] & 1);
+    return !COURSES[course] || !level || !skills.length || count < skills.length ? null : { course, skills, level, count, seed };
   }
   function build(code) {
     const c = decode(code); if (!c) return null;
@@ -293,9 +491,9 @@ const Engine = (() => {
     return { ...c, code: encode(c), tasks };
   }
   const create = (skills, level, count, seed = Math.floor(Math.random() * MAXSEED)) => encode({ skills: [...skills].sort((a, b) => a - b), level, count: Math.max(count, skills.length), seed });
-  const math = s => s.replace(/\{([^|{}]*)\|([^{}]*)\}/g, "\u0001$1\u0002$2\u0003").replace(/(\d)\.(\d)/g, "$1,$2").replace(/-/g, "−").replace(/ ?\* ?/g, " · ")
-    .replace(/[a-z]/g, "<i>$&</i>").replace(/\^(\d+)/g, "<sup>$1</sup>").replace(/\u0001/g, '<span class="fr"><span>').replace(/\u0002/g, "</span><span>").replace(/\u0003/g, "</span></span>");
+  const math = s => s.replace(/\{([^|{}]*)\|([^{}]*)\}/g, "\u0001$1\u0002$2\u0003").replace(/&/g, "").replace(/√\(([^()]*)\)|√(\d+(?:\.\d+)?|[a-z])/g, (_, a, b) => `√\u0004${a || b}\u0005`).replace(/(\d)\.(\d)/g, "$1,$2").replace(/-/g, "−").replace(/ ?\* ?/g, " · ")
+    .replace(/[a-z]/g, "<i>$&</i>").replace(/\^(\d+)/g, "<sup>$1</sup>").replace(/\u0001/g, '<span class="fr"><span>').replace(/\u0002/g, "</span><span>").replace(/\u0003/g, "</span></span>").replace(/\u0004/g, '<span class="rt">').replace(/\u0005/g, "</span>");
   const html = s => s.replace(/\$([^$]*)\$/g, (_, m) => `<span class="m">${math(m)}</span>`);
-  return { SKILLS, TOPICS, G, MAXSEED, create, encode, decode, build, html };
+  return { SKILLS, TOPICS, COURSES, G, MAXSEED, create, encode, decode, build, html };
 })();
 if (typeof module !== "undefined") module.exports = Engine;

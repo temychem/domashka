@@ -2,8 +2,6 @@
 {
   const { SKILLS, TOPICS, COURSES, create, decode, build, html } = Engine, $ = id => document.getElementById(id), KEY = "domashka-v1";
   const LEVELS = ["Базовый", "Средний", "Сложный"], COUNTS = [5, 10, 15, 20];
-  const TABS = [["$x = ?$", "Уравнения"], ["%", "Проценты"], ["$a^2$", "Степени"], ["$(a+b)^2$", "Формулы"], ["$y = kx$", "Функция"],
-    ["½", "Дроби"], ["$-5$", "Числа с минусом"], ["$a : b$", "Пропорции"], ["$√a$", "Корни"], ["$x^2$", "Уравнения"], ["∠", "Углы"], ["△", "Треугольники"]];
   /* Как ошибка выглядит в тетради. Все записи здесь намеренно неверные. Порядок как в каталоге ошибок. */
   const WRONG = ["$3x + 5 = 11$ → $3x = 11 + 5$", "$5 - (x - 2) = 5 - x - 2$", "$8x = 2$ → $x = 4$", "${x|2} + {x|3} = {x|5}$", "$0x = 5$ → $x = 0$",
     "20% от 50 = 2,5", "30% числа = 60 → число 18", "6 г меди и 4 г цинка → меди 150%", "со 100 до 80 → на 25% меньше", "+20%, потом −20% → цена та же",
@@ -64,7 +62,6 @@
     if (!$("sum")) return;
     const bad = [...tally(sheet.tasks, marks)].filter(([, c]) => c.bad);
     $("sum").innerHTML = `<h2>${bad.length ? `Верно ${sheet.tasks.length - marks.size} из ${sheet.tasks.length}` : "Ошибок не отмечено"}</h2>
-      <div class="dots" aria-hidden="true">${sheet.tasks.map((_, i) => `<i${marks.has(i) ? ' class="x"' : ""}></i>`).join("")}</div>
       <ul>${bad.map(([s, c]) => `<li><span>${SKILLS[s].err}</span><b>${c.bad} из ${c.all}</b></li>`).join("")}</ul>
       <div class="row">${bad.length ? '<button class="main" data-do="fix">Собрать лист на эти ошибки</button>' : ""}${me() ? `<button data-do="save">${bad.length ? "Только сохранить проверку" : "Сохранить: всё верно"}</button>` : ""}</div>
       ${me() ? "" : '<p class="note" style="color:#575c7c">Чтобы проверка попала в историю, выберите или добавьте ученика.</p>'}`;
@@ -73,17 +70,16 @@
     $("view").innerHTML = db.mode === "check" ? checker() : paper(); drawSum();
     $("m-sheet").setAttribute("aria-pressed", db.mode === "sheet"); $("m-check").setAttribute("aria-pressed", db.mode === "check");
   }
-  const lay = () => { const v = $("view"); v.classList.remove("new"); void v.offsetWidth; v.classList.add("new"); };
   function show(code, { mode = "sheet", scroll = true } = {}) {
-    sheet = build(code); db.code = sheet.code; db.mode = mode; marks = new Set(rec()?.wrong || []); db.marks = [...marks]; save(); drawSheet(); lay();
-    if (scroll && innerWidth <= 900) $("desk").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+    sheet = build(code); db.code = sheet.code; db.mode = mode; marks = new Set(rec()?.wrong || []); db.marks = [...marks]; save(); drawSheet();
+    if (scroll && innerWidth <= 820) $("desk").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   }
   /* В историю лист попадает, когда его напечатали или проверили: черновые варианты её не засоряют. */
   function record(wrong) { const s = me(); if (!s) return; let h = rec(); if (!h) s.sheets.unshift(h = { code: db.code, at: Date.now(), wrong: null, checkedAt: null }); if (wrong) { h.wrong = [...wrong].sort((a, b) => a - b); h.checkedAt = Date.now(); } save(); drawStudent(); }
 
   /* Ученик */
   function drawStudents() {
-    $("students").innerHTML = db.students.map(s => `<button data-who="${esc(s.id)}" aria-pressed="${s.id === db.who}"><i aria-hidden="true">${esc([...s.name][0].toUpperCase())}</i>${esc(s.name)}</button>`).join("");
+    $("students").innerHTML = db.students.map(s => `<button data-who="${esc(s.id)}" aria-pressed="${s.id === db.who}">${esc(s.name)}</button>`).join("");
   }
   function progress() {
     const m = new Map(); [...me().sheets].filter(h => h.wrong).sort((a, b) => a.checkedAt - b.checkedAt).forEach(h => { for (const [s, c] of tally(build(h.code).tasks, new Set(h.wrong))) m.set(s, [...(m.get(s) || []), c]); });
@@ -91,16 +87,15 @@
   }
   function drawStudent() {
     const s = me();
-    if (!s) { $("student").innerHTML = db.students.length ? '<div class="box card"><h2>История по ученику</h2><p>Выберите ученика, чтобы увидеть его ошибки и листы.</p></div>' : '<div class="box card"><h2>История по ученику</h2><p>Добавьте ученика, и здесь появятся его ошибки, результаты и все листы. Имена и история хранятся только в этом браузере. Уже есть копия с другого устройства?</p><button class="link" data-do="import">Загрузить копию</button></div>'; return; }
+    if (!s) { $("student").innerHTML = db.students.length ? '<div class="box"><h2>История по ученику</h2><p>Выберите ученика, чтобы увидеть его ошибки и листы.</p></div>' : '<div class="box"><h2>История по ученику</h2><p>Добавьте ученика, и его листы и ошибки будут сохраняться здесь. Имена никуда не отправляются, всё лежит в этом браузере.</p><button class="link" data-do="import">Загрузить копию с другого устройства</button></div>'; return; }
     const pr = progress(), open = pr.filter(p => p.open);
-    $("student").innerHTML = `<div class="box card"><h2>${esc(s.name)}: ошибки</h2>${pr.length ? `<p class="note" style="margin:0 0 8px">Сколько заданий решено верно, от первой проверки к последней.</p><ul class="map">${pr.map(p => `<li><span>${SKILLS[p.s].err}</span><span class="bars" aria-hidden="true">${p.l.slice(-4).map(c => `<i style="--p:${Math.round((c.all - c.bad) / c.all * 100)}%"></i>`).join("")}</span><b class="${p.open ? "bad" : ""}">${p.l.slice(-4).map(c => `${c.all - c.bad} из ${c.all}`).join(" → ")}</b></li>`).join("")}</ul>${open.length ? '<div class="row" style="margin-top:12px">' + [...new Set(open.map(p => SKILLS[p.s].course))].map((c, _, all) => `<button class="main" data-do="open" data-course="${c}">Собрать лист на неисправленные${all.length > 1 ? `: ${label(c).toLowerCase()}` : ""}</button>`).join("") + "</div>" : "<p>Все найденные ошибки исправлены в последних листах.</p>"}` : `<p>${s.sheets.some(h => h.wrong) ? "В проверенных листах ошибок не было." : "Появятся после первой проверки листа."}</p>`}</div>
-      <div class="box card"><h2>${esc(s.name)}: листы</h2>${s.sheets.length ? `<ul class="hist">${s.sheets.map(h => { const c = decode(h.code); return `<li><span>${day(h.at)}, ${h.wrong ? `верно ${c.count - h.wrong.length} из ${c.count}` : "не проверен"}<small>${label(c.course)}, ${LEVELS[c.level - 1].toLowerCase()}, ${plural(c.count, "задание", "задания", "заданий")}, номер ${h.code}</small></span><button class="link" data-show="${h.code}">${h.wrong ? "Открыть" : "Проверить"}</button><button class="link" data-drop="${h.code}">Удалить</button></li>`; }).join("")}</ul>` : "<p>Лист появится здесь, когда вы его напечатаете или проверите.</p>"}
+    $("student").innerHTML = `<div class="box"><h2>${esc(s.name)}: ошибки</h2>${pr.length ? `<p class="note" style="margin:0 0 8px">Сколько заданий решено верно, от первой проверки к последней.</p><ul class="map">${pr.map(p => `<li><span>${SKILLS[p.s].err}</span><b class="${p.open ? "bad" : ""}">${p.l.slice(-4).map(c => `${c.all - c.bad} из ${c.all}`).join(" → ")}</b></li>`).join("")}</ul>${open.length ? '<div class="row" style="margin-top:12px">' + [...new Set(open.map(p => SKILLS[p.s].course))].map((c, _, all) => `<button class="main" data-do="open" data-course="${c}">Собрать лист на неисправленные${all.length > 1 ? `: ${label(c).toLowerCase()}` : ""}</button>`).join("") + "</div>" : "<p>Все найденные ошибки исправлены в последних листах.</p>"}` : `<p>${s.sheets.some(h => h.wrong) ? "В проверенных листах ошибок не было." : "Появятся после первой проверки листа."}</p>`}</div>
+      <div class="box"><h2>${esc(s.name)}: листы</h2>${s.sheets.length ? `<ul class="hist">${s.sheets.map(h => { const c = decode(h.code); return `<li><span>${day(h.at)}, ${h.wrong ? `верно ${c.count - h.wrong.length} из ${c.count}` : "не проверен"}<small>${label(c.course)}, ${LEVELS[c.level - 1].toLowerCase()}, ${plural(c.count, "задание", "задания", "заданий")}, номер ${h.code}</small></span><button class="link" data-show="${h.code}">${h.wrong ? "Открыть" : "Проверить"}</button><button class="link" data-drop="${h.code}">Удалить</button></li>`; }).join("")}</ul>` : "<p>Лист появится здесь, когда вы его напечатаете или проверите.</p>"}
       <p class="note">История хранится только в этом браузере. Чтобы не потерять её, иногда скачивайте копию.</p><div class="row" style="margin-top:4px;gap:4px 20px"><button class="link" data-do="export">Скачать копию истории</button><button class="link" data-do="import">Загрузить копию</button><button class="link" data-do="forget">Удалить ученика</button></div></div>`;
   }
 
   /* Панель выбора */
-  $("topics").innerHTML = TABS.map(([sign, name], ti) => `<button type="button" id="t${ti}" data-topic="${ti}"><span aria-hidden="true">${html(sign)}</span><span>${name}</span><b hidden></b></button>`).join("");
-  $("errs").innerHTML = TOPICS.map(({ name }, ti) => `<div class="errs" id="e${ti}" role="group" aria-label="${name}">${SKILLS.map((s, i) => s.ti === ti ? `<label class="err"><input type="checkbox" id="s${i}" data-skill="${i}"><svg class="tick" viewBox="0 0 26 26" aria-hidden="true"><path pathLength="1" d="m6 13 5 7L23 1"/></svg><span>${s.name}<em>${s.err}</em></span><small>${html(WRONG[i])}</small></label>` : "").join("")}<div><button type="button" class="link" data-all="${ti}"></button></div></div>`).join("");
+  $("topics").innerHTML = TOPICS.map(({ name }, ti) => `<button type="button" id="t${ti}" data-topic="${ti}">${name}<b hidden></b></button><div class="errs" id="e${ti}" role="group" aria-label="${name}">${SKILLS.map((s, i) => s.ti === ti ? `<label class="err"><input type="checkbox" id="s${i}" data-skill="${i}"><span>${s.name}<em>${s.err}</em></span><small>${html(WRONG[i])}</small></label>` : "").join("")}<div><button type="button" class="link" data-all="${ti}"></button></div></div>`).join("");
   function drawPicked(expand) {
     if (expand && db.picked.length && !db.picked.some(i => SKILLS[i].ti === db.topic)) db.topic = SKILLS[db.picked[0]].ti;
     const now = COURSES[db.course];
@@ -108,11 +103,11 @@
     $("grade").innerHTML = COURSES.map((c, i) => ({ ...c, i })).filter(c => c.subject === now.subject).sort((a, b) => a.grade - b.grade).map(c => `<button type="button" id="gr${c.i}" data-course="${c.i}" aria-pressed="${c.i === db.course}">${c.grade} класс</button>`).join("");
     SKILLS.forEach((_, i) => $("s" + i).checked = db.picked.includes(i));
     TOPICS.forEach((_, ti) => { const n = db.picked.filter(i => SKILLS[i].ti === ti).length, badge = $("t" + ti).querySelector("b");
-      $("t" + ti).hidden = TOPICS[ti].course !== db.course; $("t" + ti).setAttribute("aria-pressed", ti === db.topic); badge.hidden = !n; badge.textContent = n; $("e" + ti).hidden = ti !== db.topic;
+      $("t" + ti).hidden = TOPICS[ti].course !== db.course; $("t" + ti).setAttribute("aria-expanded", ti === db.topic); badge.hidden = !n; badge.textContent = `отмечено ${n}`; $("e" + ti).hidden = ti !== db.topic;
       $("e" + ti).querySelector("[data-all]").textContent = n === SKILLS.filter(s => s.ti === ti).length ? "Снять всю тему" : "Отметить всю тему"; });
-    $("picked").innerHTML = db.picked.length ? `<span>${plural(db.picked.length, "вид заданий отмечен", "вида заданий отмечены", "видов заданий отмечено")}</span><button type="button" class="link" data-do="none">Снять все</button>` : "";
-    $("level").innerHTML = LEVELS.map((t, i) => `<button type="button" id="lv${i + 1}" data-level="${i + 1}" aria-pressed="${db.level === i + 1}">${t}</button>`).join("");
-    $("count").innerHTML = COUNTS.map(n => `<button type="button" id="ct${n}" data-count="${n}" aria-pressed="${db.count === n}">${n}</button>`).join("");
+    $("picked").innerHTML = db.picked.length ? `<span>${`Отмечено: ${db.picked.length}`}</span><button type="button" class="link" data-do="none">Снять все</button>` : "";
+    $("level").innerHTML = LEVELS.map((t, i) => `<option value="${i + 1}"${db.level === i + 1 ? " selected" : ""}>${t.toLowerCase()}</option>`).join("");
+    $("count").innerHTML = COUNTS.map(n => `<option${db.count === n ? " selected" : ""}>${n}</option>`).join("");
     const n = Math.max(db.count, db.picked.length); $("make").disabled = !db.picked.length;
     $("make").textContent = db.picked.length ? `Собрать лист: ${plural(n, "задание", "задания", "заданий")}` : "Отметьте хотя бы одно задание";
   }
@@ -161,14 +156,14 @@
     else if (d.course && !d.do) { setCourse(+d.course); save(); drawPicked(); $("gr" + d.course).focus(); }
     else if (d.go) { const i = +d.go; setCourse(SKILLS[i].course); if (!db.picked.includes(i)) db.picked = [...db.picked, i]; db.topic = SKILLS[i].ti; $("find").value = ""; save(); drawFound(); drawPicked(); $("s" + i).focus(); }
     else if (d.topic) { db.topic = +d.topic; save(); drawPicked(); }
-    else if (d.level) { db.level = +d.level; save(); drawPicked(); $("lv" + d.level).focus(); }
-    else if (d.count) { db.count = +d.count; save(); drawPicked(); $("ct" + d.count).focus(); }
     else if (d.mark) { const i = +d.mark; marks.has(i) ? marks.delete(i) : marks.add(i); b.setAttribute("aria-pressed", marks.has(i)); db.marks = [...marks]; save(); drawSum(); }
     else if (d.show) { show(d.show, { mode: "check", scroll: false }); $("desk").scrollIntoView(); }
     else if (d.drop) sure(b, () => { const s = me(); s.sheets = s.sheets.filter(h => h.code !== d.drop); save(); drawStudent(); });
     else if (d.do) DO[d.do](b);
   });
   document.addEventListener("change", e => { const s = e.target.dataset?.skill; if (s === undefined) return; db.picked = e.target.checked ? [...db.picked, +s] : db.picked.filter(i => i !== +s); save(); drawPicked(); });
+  $("level").addEventListener("change", e => { db.level = +e.target.value; save(); drawPicked(); });
+  $("count").addEventListener("change", e => { db.count = +e.target.value; save(); drawPicked(); });
   $("find").addEventListener("input", drawFound);
   $("add").addEventListener("submit", e => { e.preventDefault(); const name = $("name").value.trim(); if (!name) return $("name").focus(); const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); db.students.push({ id, name, sheets: [] }); $("name").value = ""; selectWho(id); });
   $("open").addEventListener("submit", e => { e.preventDefault(); const c = decode($("code").value); if (!c) { $("code").focus(); return say("Такого номера нет. Проверьте, все ли 12 знаков введены верно."); } $("code").value = ""; show(Engine.encode(c)); say("Вариант открыт."); });

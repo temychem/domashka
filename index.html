@@ -5,42 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Домашка за минуту</title>
 <meta name="description" content="Отметьте, где ученик ошибся, и получите лист заданий на эти ошибки, ответы и историю по ученику. Математика, алгебра и геометрия, 6–8 классы.">
-<meta name="theme-color" content="#ffcd2e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Домашка за минуту">
-<meta property="og:description" content="Отметьте, где ученик ошибся, и получите лист на эти ошибки. Математика, алгебра и геометрия, 6–8 классы.">
-<meta property="og:image" content="https://temychem.github.io/domashka/og.png">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/style.css">
+<meta property="og:description" content="Отмечаете, где ученик ошибся, и печатаете лист на эти ошибки. Ответы отдельно.">
+<meta property="og:image" content="https://temychem.github.io/domashka/og.png?v=3">
+<link rel="icon" href="icon.svg?v=3" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
-<header class="hero"><div class="wrap">
-  <div>
-    <h1>Домашка за минуту</h1>
-    <p>Отметьте, где ученик ошибся, и получите лист на эти ошибки. Математика, алгебра и геометрия, 6–8 классы.</p>
-  </div>
-  <svg viewBox="0 0 500 216" aria-hidden="true" font-family="PT Serif,Times New Roman,serif" fill="#16182b">
-    <defs><pattern id="sq" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M15 0H0V15" fill="none" stroke="#cfe0f7"/></pattern></defs>
-    <g transform="rotate(-5 110 110)">
-      <rect x="20" y="30" width="200" height="190" rx="5" fill="#d99f00" opacity=".45"/><rect x="14" y="22" width="200" height="190" rx="5" fill="#fff"/><rect x="14" y="22" width="200" height="190" rx="5" fill="url(#sq)"/><path d="M190 22V212" stroke="#e8646e" stroke-width="1.5"/>
-      <g font-size="25"><text x="32" y="75">5 − (<tspan font-style="italic">x</tspan> − 2) =</text><text x="32" y="120">= 5 − <tspan font-style="italic">x</tspan> − 2</text></g>
-      <path transform="translate(-14 0)" d="M150 96c-14-7-35 1-36 16s19 22 36 16 20-24 8-33-28-5-35 0" fill="none" stroke="#d4202f" stroke-width="3.2" stroke-linecap="round"/>
-    </g>
-    <path d="M232 128c22-22 38-24 58-12m-15-9 16 10-17 9" fill="none" stroke="#d4202f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-    <g transform="rotate(4 400 110)">
-      <rect x="306" y="20" width="186" height="200" rx="5" fill="#d99f00" opacity=".45"/><rect x="300" y="12" width="186" height="200" rx="5" fill="#fff"/>
-      <text x="318" y="42" font-size="16" font-weight="700">Решите уравнения.</text><path d="M318 53h150" stroke="#16182b" stroke-width="1.3"/>
-      <g font-size="19"><text x="318" y="83">7<tspan font-style="italic">x</tspan> − (4<tspan font-style="italic">x</tspan> − 3) = 9</text><text x="318" y="118">9<tspan font-style="italic">x</tspan> − (2<tspan font-style="italic">x</tspan> + 5) = 2</text><text x="318" y="153">3<tspan font-style="italic">x</tspan> − (8<tspan font-style="italic">x</tspan> − 1) = 6</text></g>
-      <g fill="none" stroke="#2440d6" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m455 76 6 7 12-15"/><path d="m455 111 6 7 12-15"/><path d="m455 146 6 7 12-15"/></g>
-    </g>
-  </svg>
-</div></header>
+<header class="head"><div class="wrap"><div>
+  <h1>Домашка за минуту</h1>
+  <p>Математика 6, алгебра 7 и 8, геометрия 7</p>
+</div></div></header>
 <main class="wrap">
-  <div class="panel card">
+  <div class="panel">
     <section aria-labelledby="h-st">
       <h2 id="h-st">Ученик</h2>
-      <div class="row chips" id="students"></div>
+      <div class="tabs chips" id="students"></div>
       <div class="row"><form id="add"><label class="vh" for="name">Имя ученика</label><input type="text" id="name" maxlength="40" placeholder="Имя ученика" autocomplete="off"><button>Добавить</button></form></div>
     </section>
     <section aria-labelledby="h-er">
@@ -49,38 +31,37 @@
       <input type="search" id="find" placeholder="Найти: дроби, скобки" autocomplete="off">
       <div class="errs" id="found" role="group" aria-label="Найденные задания" hidden></div>
       <div id="browse">
-        <div class="seg" id="subject" role="group" aria-label="Предмет"></div>
-        <div class="seg" id="grade" role="group" aria-label="Класс"></div>
-        <div class="topics" id="topics" role="group" aria-label="Тема"></div>
-        <div id="errs"></div>
+        <div class="tabs" id="subject" role="group" aria-label="Предмет"></div>
+        <div class="tabs" id="grade" role="group" aria-label="Класс"></div>
+        <div id="topics"></div>
       </div>
     </section>
     <section class="opts" aria-label="Настройки листа">
-      <div><p id="l-lv">Сложность</p><div class="seg" id="level" role="group" aria-labelledby="l-lv"></div></div>
-      <div><p id="l-ct">Сколько заданий</p><div class="seg" id="count" role="group" aria-labelledby="l-ct"></div></div>
+      <label>Сложность <select id="level"></select></label>
+      <label>Заданий <select id="count"></select></label>
     </section>
     <div class="go"><button class="main" id="make">Собрать лист</button><div class="picked" id="picked"></div></div>
     <form id="open"><label for="code">Открыть вариант по номеру</label>
-      <div class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="text" id="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Открыть</button></div>
+      <div class="row"><input type="text" id="code" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Открыть</button></div>
     </form>
   </div>
   <div class="desk" id="desk">
     <div class="msg" id="msg" role="status" hidden></div>
     <div class="tools">
-      <div class="seg" role="group" aria-label="Что показать"><button id="m-sheet">Лист</button><button id="m-check">Проверка</button></div>
-      <button class="main" id="p-tasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H4v-8h16v8h-3M7 14h10v7H7z"/></svg>Печать заданий</button>
+      <div class="tabs" role="group" aria-label="Что показать"><button id="m-sheet">Задания</button><button id="m-check">Проверка</button></div>
+      <button id="p-tasks">Печать заданий</button>
       <button id="p-ans">Печать ответов</button>
-      <button id="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Новый вариант</button>
+      <button id="again">Другой вариант</button>
     </div>
-    <div class="stack" id="view"></div>
-    <p class="note under">Чтобы сохранить PDF, нажмите «Печать» и выберите «Сохранить как PDF». Задания и ответы печатаются отдельно, ученику можно отправить только задания.</p>
+    <div id="view"></div>
+    <p class="note">Нужен PDF, а не бумага: в окне печати выберите «Сохранить как PDF». Ответов в листе с заданиями нет, его можно сразу отправлять ученику.</p>
     <div id="student"></div>
   </div>
 </main>
 <div id="print"></div>
 
-<script src="js/engine.js"></script>
+<script src="js/engine.js?v=3"></script>
 
-<script src="js/app.js"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>
